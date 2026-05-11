@@ -1,0 +1,74 @@
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: wordpress
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  wordpress:
+    image: wordpress:6.8-php8.2-apache
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${WORDPRESS_PORT:-8080}:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_HOME', 'http://localhost:${WORDPRESS_PORT:-8080}');
+        define('WP_SITEURL', 'http://localhost:${WORDPRESS_PORT:-8080}');
+    volumes:
+      - wordpress_data:/var/www/html
+      - ./wordpress/plugins/nelios-items:/var/www/html/wp-content/plugins/nelios-items
+
+  wp-cli:
+    image: wordpress:cli-php8.2
+    depends_on:
+      wordpress:
+        condition: service_started
+      db:
+        condition: service_healthy
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_PUBLIC_URL: http://localhost:${WORDPRESS_PORT:-8080}
+    volumes:
+      - wordpress_data:/var/www/html
+      - ./wordpress/plugins/nelios-items:/var/www/html/wp-content/plugins/nelios-items
+      - ./wordpress/bin/setup.sh:/setup.sh
+    entrypoint: ["sh", "/setup.sh"]
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      wordpress:
+        condition: service_started
+      wp-cli:
+        condition: service_completed_successfully
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    environment:
+      WORDPRESS_API_URL: http://wordpress/wp-json/nelios/v1
+      NEXT_PUBLIC_WORDPRESS_URL: http://localhost:${WORDPRESS_PORT:-8080}
+
+volumes:
+  db_data:
+  wordpress_data:
