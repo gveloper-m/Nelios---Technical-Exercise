@@ -1024,9 +1024,7 @@ select {
   }
 
   .listing-layout > .filters,
-  .desktop-result-row,
-  .load-more,
-  .escape-banner {
+  .desktop-result-row {
     display: none;
   }
 
@@ -1142,5 +1140,26 @@ select {
     right: 18px;
     font-weight: 300;
     font-size: 14px;
+  }
+
+  .load-more {
+    margin: 32px auto 0;
+    width: 100%;
+  }
+
+  .escape-banner {
+    margin: 60px auto 0;
+    max-width: 100%;
+    min-height: 220px;
+  }
+
+  .escape-banner h2 {
+    font-size: 18px;
+  }
+
+  .escape-banner button {
+    font-size: 12px;
+    min-height: 32px;
+    padding: 0 16px;
   }
 }
